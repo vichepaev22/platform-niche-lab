@@ -310,4 +310,63 @@ const originalRefresh=refresh;refresh=function(){originalRefresh();renderCards()
 renderCards();
 document.body.classList.add('wizard-ready');
 })();
-</script></body></html>
+</script><style>
+/* PNL 5.0: one reading surface, independent test and evidence progress */
+.wizard-ready #output{top:18px;max-height:none;overflow:visible;align-self:start}
+#output .summary-card{background:var(--green);color:var(--white);padding:clamp(16px,2vw,23px);border-radius:3px;display:grid;gap:11px}
+.summary-card .kicker{color:var(--lime)}.summary-card h3{font:800 clamp(19px,2vw,27px)/1.15 var(--display);letter-spacing:-.04em;margin:0;color:var(--lime);overflow-wrap:anywhere}.summary-card p{margin:0;font-size:13px;color:#e3eddf;overflow-wrap:anywhere}.summary-card .summary-line{display:flex;justify-content:space-between;gap:12px;font-size:12px;border-top:1px solid #ffffff30;padding-top:8px}.summary-card .summary-line strong{text-align:right}.summary-card .meter{margin:0;background:#ffffff35;height:7px}.summary-card .meter span{background:var(--lime)}.summary-card .summary-link{display:block;border-top:1px solid #ffffff30;padding-top:10px;font-size:13px;font-weight:700;color:var(--lime)}
+#test-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 26px}.stage-link{display:grid;gap:8px;text-align:left;min-width:0;padding:14px;background:var(--white);border:1px solid var(--line);border-radius:3px;color:var(--ink);cursor:pointer;white-space:normal}.stage-link strong{font-size:15px;line-height:1.3}.stage-state{font-size:12px;font-weight:800;color:var(--muted)}.stage-link small{font-size:11px;color:var(--muted)}.stage-link[data-state="complete"],.wizard-card[data-state="complete"]{border-color:#478457;background:#eaf2e5}.stage-link[data-state="complete"] .stage-state,.wizard-card[data-state="complete"] .stage-state{color:#245c35}.stage-link[data-state="partial"] .stage-state,.wizard-card[data-state="partial"] .stage-state{color:#326743}
+.stage-track{display:block;position:relative;height:6px;background:#dce4d9;border-radius:6px;overflow:hidden;margin:0}.stage-track>span{display:block;height:100%;background:#31834b;border-radius:6px;transition:width .35s ease}.stage-track::after{content:"";position:absolute;inset:0 auto 0 0;width:0;background:#9cc7a1;border-radius:6px;transition:width .45s ease}.stage-link[data-state="empty"]:is(:hover,:focus-visible,.in-view) .stage-track::after,.wizard-card[data-state="empty"]:is(:hover,:focus-within,.in-view) .stage-track::after{width:7%}.stage-link:focus-visible,.wizard-launch:focus-visible{outline:3px solid #4f8656;outline-offset:3px}.wizard-card .wizard-report{display:block;margin:4px 0 8px}.wizard-card[data-state="empty"] .stage-result{display:none}.wizard-card .wizard-launch{min-width:145px}.wizard-card .wizard-count{font-size:12px;color:var(--muted)}
+#report-detail{scroll-margin-top:24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}#report-detail>.result{grid-column:1/-1}#report-detail>.result h2{overflow-wrap:anywhere}#report-section{margin-top:32px;padding-top:22px;border-top:1px solid var(--line);scroll-margin-top:24px}.report-intro{max-width:650px;color:var(--muted)}
+.demo-examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 12px}.demo-examples button{text-align:left;display:grid;gap:6px;white-space:normal;background:#edf0e5;padding:16px;border:1px solid #c4d1bd;border-radius:3px;min-height:100px}.demo-examples button strong{font-size:15px;line-height:1.35}.demo-examples button small{font-size:12px;line-height:1.4;color:var(--muted)}.demo-examples button:hover{background:#e1ead4}.demo-examples button .kicker{font-size:10px}
+html:has(#wizard-dialog[open]){overflow:hidden}
+@media(max-height:680px){.wizard-ready #output{position:static}}
+@media(max-width:1050px){.wizard-ready #output{position:static;grid-row:1}#report-detail{grid-template-columns:1fr}}
+@media(max-width:650px){#test-overview,.demo-examples{grid-template-columns:1fr}.stage-link{grid-template-columns:1fr auto;align-items:center}.stage-link .stage-track,.stage-link small{grid-column:1/-1}.demo-examples button{min-height:70px}.wizard-card .wizard-launch{width:100%}}
+@media(prefers-reduced-motion:reduce){.stage-track>span,.stage-track::after{transition:none}}
+@media print{#test-overview,.demo-examples,.wizard-ready #output{display:none!important}#report-detail{display:block}}
+</style><script>
+(function(){
+'use strict';
+if(!document.body.classList.contains('wizard-ready'))return;
+const groupDefs=[{key:'agg',name:'Агрегатор',ids:['a1','a2','a3','tier']},{key:'platform',name:'Платформа',ids:['p1','p2']},{key:'risk',name:'Риски и ИИ',ids:['r1','r2','r3','r4','i1','i2','i3']}];
+const complete=id=>current.visited?.[id]===true||(id==='tier'?current.tier:(current.answers[id]?.status??'u'))!=='u';
+const stateLabels={empty:'○ Не начат',partial:'◐ В процессе',complete:'✓ Пройден'};
+const output=$('output'),test=$('test'),overview=document.createElement('div'),report=document.createElement('div');
+overview.id='test-overview';overview.setAttribute('aria-label','Этапы проверки стратегии');
+test.querySelector('.diagnostic-tools').before(overview);
+report.id='report-section';report.innerHTML='<div class="kicker">Итоги / Подробная диагностика</div><h2>Ваш стратегический отчёт</h2><p class="report-intro">Все выводы и статусы в одном месте. Пройденный тест не означает, что гипотеза доказана.</p><div id="report-detail"></div>';
+test.append(report);
+const detail=$('report-detail');
+output.removeAttribute('aria-live');output.setAttribute('aria-label','Сводка стратегии');
+test.querySelector(':scope > p.muted').textContent='Пройдите три коротких теста: один вопрос на экране, варианты ответа и место для доказательств. Зелёная линия показывает пройденные пункты; доказательства учитываются отдельно. Учебные материалы остаются ниже.';
+const demos=document.createElement('div');demos.className='demo-examples';demos.setAttribute('aria-label','Учебные примеры');
+const demoInfo=[['booking','01 / Агрегация','Запись на тренировки','Единый поиск и бронирование занятий'],['education','02 / Платформа','Инфраструктура онлайн-школ','Независимые преподаватели создают школы'],['ai','03 / ИИ','Агент выбора и покупки','От намерения до исполнения задачи']];
+const originalActions=$('setup').querySelector('.actions');originalActions.before(demos);
+demoInfo.forEach(([id,tag,title,desc])=>{const button=originalActions.querySelector('[data-demo="'+id+'"]');button.innerHTML='<span class="kicker">'+tag+'</span><strong>'+title+' ↗</strong><small>'+desc+'</small>';demos.append(button);});
+function track(el,max){el.classList.add('stage-track');el.removeAttribute('aria-hidden');el.setAttribute('role','progressbar');el.setAttribute('aria-label','Прогресс теста');el.setAttribute('aria-valuemin','0');el.setAttribute('aria-valuemax',String(max));el.setAttribute('aria-valuenow','0');}
+groupDefs.forEach((g,i)=>{
+ const card=$('wizard-card-'+g.key),meter=card.querySelector('.meter'),state=document.createElement('span');
+ state.className='stage-state';meter.before(state);track(meter,g.ids.length);card.lastElementChild.classList.add('stage-result');
+ const nav=document.createElement('button');nav.type='button';nav.className='stage-link';nav.id='stage-'+g.key;nav.innerHTML='<strong>'+String(i+1).padStart(2,'0')+' / '+g.name+'</strong><span class="stage-state"></span><span class="stage-track"><span></span></span><small></small>';
+ track(nav.querySelector('.stage-track'),g.ids.length);overview.append(nav);
+ nav.addEventListener('click',()=>card.querySelector('.wizard-launch').click());
+});
+if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>entry.target.classList.toggle('in-view',entry.isIntersecting)),{threshold:.35});document.querySelectorAll('.stage-link,.wizard-card').forEach(el=>observer.observe(el));}
+function update(){
+ if(output.querySelector(':scope > .result'))detail.replaceChildren(...Array.from(output.children));
+ groupDefs.forEach(g=>{
+  const known=g.ids.filter(complete).length,state=known===0?'empty':known===g.ids.length?'complete':'partial';
+  const nav=$('stage-'+g.key),card=$('wizard-card-'+g.key);
+  for(const el of [nav,card]){el.dataset.state=state;el.querySelector('.stage-state').textContent=stateLabels[state];const bar=el.querySelector('.stage-track');bar.setAttribute('aria-valuenow',String(known));bar.firstElementChild.style.width=100*known/g.ids.length+'%';}
+  nav.querySelector('small').textContent=known+' / '+g.ids.length+' пунктов';
+  nav.setAttribute('aria-label',g.name+': '+stateLabels[state]+', '+known+' из '+g.ids.length+'. Открыть тест.');
+ });
+ const d=diagnose(current),passed=groupDefs.filter(g=>g.ids.every(complete)).length,answered=groupDefs.flatMap(g=>g.ids).filter(complete).length,ev=d.verified,total=Q.length;
+ output.innerHTML='<div class="summary-card"><div class="kicker">Текущая интерпретация</div><h3>'+esc(d.title)+'</h3><p>'+esc(current.fields.name||'Новая ниша')+'</p><div class="summary-line"><span>Тесты завершены</span><strong>'+passed+' / 3</strong></div><div class="summary-line"><span>Пункты пройдены</span><strong>'+answered+' / 13</strong></div><div class="summary-line"><span>Покрытие доказательствами</span><strong>'+ev+' / '+total+'</strong></div><div class="meter" role="progressbar" aria-label="Покрытие доказательствами" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+ev+'"><span style="width:'+100*ev/total+'%"></span></div><p>Ответы и доказательства — разные показатели. Данные не проверены внешне.</p><a class="summary-link" href="#report-section">Подробный отчёт ↓</a></div>';
+}
+const prevRefresh=refresh;refresh=function(){prevRefresh();update();};
+$('jump').onclick=()=>report.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+$('wizard-dialog').addEventListener('close',update);
+update();
+})();</script></body></html>
