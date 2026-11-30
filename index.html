@@ -92,7 +92,7 @@ const labels={u:'Неизвестно',h:'Гипотеза «да»',n:'Гипо
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=x=>Number.isFinite(x)?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(x)+' ₽':'—';
-const empty=()=>({fields:{share:'50'},answers:{},tier:'u'});
+const empty=()=>({fields:{share:'50'},answers:{},tier:'u',visited:{}});
 let storageOK=true;
 function readStore(){try{return JSON.parse(localStorage.getItem('platform-niche-lab-v1')||'null')}catch(e){storageOK=false;return null}}
 let initial=readStore(),current=empty(),portfolio=[];
@@ -100,7 +100,7 @@ function clean(s){
  const t=empty();if(!s||typeof s!=='object')return t;
  for(const k of fields)if(typeof s.fields?.[k]==='string'||typeof s.fields?.[k]==='number')t.fields[k]=String(s.fields[k]).slice(0,8000);
  for(const q of Q){const a=s.answers?.[q[0]];if(a&&Object.hasOwn(labels,a.status))t.answers[q[0]]={status:a.status,note:String(a.note??'').slice(0,8000)}}
- if(['u','1','2','3','mixed'].includes(s.tier))t.tier=s.tier;return t;
+ if(['u','1','2','3','mixed'].includes(s.tier))t.tier=s.tier;for(const id of [...Q.map(q=>q[0]),'tier'])if(s.visited?.[id]===true)t.visited[id]=true;return t;
 }
 function cleanPortfolio(a){return Array.isArray(a)?a.slice(0,200).filter(s=>s&&s.data).map(s=>({id:String(s.id??''),date:String(s.date??''),data:clean(s.data)})):[]}
 if(initial){current=clean(initial.current);portfolio=cleanPortfolio(initial.portfolio)}
@@ -245,12 +245,12 @@ let active=null,index=0,opener=null,review=false;
 const tierLabels={u:'Пока неизвестно',1:'1 — закупка или лицензирование',2:'2 — подключение и проверка',3:'3 — поставщики подключаются почти самостоятельно',mixed:'Смешанная модель'};
 const answersUI=[['h','Скорее да','Гипотеза, пока без достаточного подтверждения'],['n','Скорее нет','Гипотеза об отсутствии условия'],['u','Пока неизвестно','Не хватает данных'],['y','Да, есть подтверждение','Добавьте метрику, источник или наблюдение'],['x','Нет, есть опровержение','Добавьте данные, которые противоречат условию']];
 const statusOf=id=>id==='tier'?current.tier:current.answers[id]?.status??'u';
-const done=id=>id==='tier'?current.tier!=='u':statusOf(id)!=='u';
+const done=id=>current.visited?.[id]===true||statusOf(id)!=='u';
 const verified=id=>id!=='tier'&&['y','x'].includes(effective(current,id));
 function renderCards(){
  groupsUI.forEach((g,i)=>{
   const card=$('wizard-card-'+g.key),known=g.ids.filter(done).length,ev=g.ids.filter(verified).length,total=g.ids.filter(id=>id!=='tier').length;
-  card.querySelector('.wizard-count').textContent=known+' из '+g.ids.length+' пунктов с ответом · '+ev+' из '+total+' с доказательствами';
+  card.querySelector('.wizard-count').textContent=known+' из '+g.ids.length+' пунктов пройдено · '+ev+' из '+total+' с доказательствами';
   card.querySelector('.meter span').style.width=(100*known/g.ids.length)+'%';
   card.querySelector('.wizard-launch').textContent=known===0?'Пройти тест →':known===g.ids.length?'Пересмотреть тест →':'Продолжить тест →';
   let report;
@@ -274,6 +274,7 @@ function syncFeedback(){
  const val=statusOf(id);$('wizard-feedback').textContent=id==='tier'?'Тип предложения не входит в показатель доказательств.':(['y','x'].includes(val)&&!current.answers[id]?.note.trim()?'Без заметки этот ответ считается гипотезой.':'Ответы сохраняются в текущем черновике.');
 }
 function setAnswer(id,value,note){
+ current.visited[id]=true;
  if(id==='tier'){$('tier').value=value;$('tier').dispatchEvent(new Event('change'));}
  else {$('status-'+id).value=value;$('note-'+id).value=note;$('status-'+id).dispatchEvent(new Event('input'));}
  renderCards();syncFeedback();
@@ -281,7 +282,7 @@ function setAnswer(id,value,note){
 function draw(){
  const g=active,id=g.ids[index];$('wizard-group').textContent='Тест '+(groupsUI.indexOf(g)+1)+' / 3 · '+g.name;
  $('wizard-progress').textContent=review?'Отчёт этапа':'Вопрос '+(index+1)+' из '+g.ids.length;
- $('wizard-steps').innerHTML=g.ids.map((x,i)=>'<span class="wizard-step '+(review||i<index?'done':i===index?'active':'')+'"></span>').join('');
+ $('wizard-steps').innerHTML=g.ids.map((x,i)=>'<span class="wizard-step '+(review?'done':i===index?'active':done(x)?'done':'')+'"></span>').join('');
  $('wizard-back').disabled=index===0&&!review;
  $('wizard-next').textContent=review?'Готово · к отчёту':index===g.ids.length-1?'Сформировать отчёт →':'Далее →';
  if(review){
@@ -303,7 +304,7 @@ function start(g,button){active=g;opener=button;review=false;const first=g.ids.f
 function finish(){const card=$('wizard-card-'+active.key);dialog.close();card.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
 $('wizard-close').onclick=()=>dialog.close();
 $('wizard-back').onclick=()=>{if(review){review=false;index=active.ids.length-1;}else if(index>0)index--;draw();};
-$('wizard-next').onclick=()=>{if(review){finish();return;}if(index<active.ids.length-1)index++;else review=true;draw();};
+$('wizard-next').onclick=()=>{if(review){finish();return;}const id=active.ids[index];if(!current.visited[id])setAnswer(id,statusOf(id),id==='tier'?'':current.answers[id]?.note??'');if(index<active.ids.length-1)index++;else review=true;draw();};
 dialog.addEventListener('close',()=>{if(opener)opener.focus({preventScroll:true});renderCards();});
 const originalRefresh=refresh;refresh=function(){originalRefresh();renderCards();};
 renderCards();
