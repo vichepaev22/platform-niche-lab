@@ -369,4 +369,68 @@ const prevRefresh=refresh;refresh=function(){prevRefresh();update();};
 $('jump').onclick=()=>report.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
 $('wizard-dialog').addEventListener('close',update);
 update();
-})();</script></body></html>
+})();</script><style>
+/* PNL 6.0 — Chapter 04 full-width editorial reading */
+#ai-chapter{margin-top:24px;min-width:0}
+#ai-chapter .chapter-title{max-width:100%}
+#ai-chapter .chapter-title h2{max-width:1050px}
+#ai-chapter .editorial-photo{margin:20px 0 26px}
+#ai-chapter .editorial-photo img{width:100%;height:clamp(200px,32vw,390px);object-fit:cover}
+#ai-chapter .question{padding:0;border:0;min-width:0}
+#ai-chapter .question+.question{margin-top:34px;padding-top:30px;border-top:1px solid var(--line)}
+.wizard-ready #ai-chapter .question>label,.wizard-ready #ai-chapter .question>select,.wizard-ready #ai-chapter .question>textarea,.wizard-ready #ai-chapter .question>.test-action,.wizard-ready #ai-chapter .question>p,.wizard-ready #ai-chapter .question>a.source,.wizard-ready #ai-chapter .qid{display:none}
+#ai-chapter .ai-lesson{min-width:0}
+#ai-chapter .ai-lesson-title{font:800 clamp(24px,3.4vw,44px)/1.16 var(--display);letter-spacing:-.045em;margin:8px 0 18px}
+#ai-chapter .ai-lesson .lesson-inner{padding:0;border:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;align-items:start}
+#ai-chapter .ai-lesson .lesson-inner>*{grid-column:1/-1}
+#ai-chapter .lesson-inner h4{font-size:clamp(17px,2vw,23px);margin:12px 0 0}
+#ai-chapter .lesson-inner p{font-size:15px;max-width:90ch;margin:0 0 8px}
+#ai-chapter .lesson-conditions{margin:0}
+#ai-chapter .lesson-example{padding:18px 20px}
+#ai-chapter .ai-art{margin:0;background:#f0eee5;border:1px solid var(--line);min-width:0}
+#ai-chapter .ai-art img{display:block;width:100%;height:auto}
+#ai-chapter .ai-art figcaption{padding:10px 14px;font:11px/1.5 var(--mono);color:var(--muted)}
+#ai-chapter .ai-fallback{padding:clamp(15px,3vw,32px);display:grid;gap:16px;background:#e9eee3;color:#202b23}
+#ai-chapter .ai-route{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) 20px minmax(0,1fr);gap:8px;align-items:center}
+#ai-chapter .ai-node{background:#fffefa;border:1px solid #bdcbbb;padding:12px;min-width:0;font-weight:700;text-align:center;overflow-wrap:anywhere}
+#ai-chapter .ai-node.focus{background:#193e32;color:#fffefa}
+#ai-chapter .ai-arrow{text-align:center;font-weight:800;color:#326743}
+#ai-chapter .ai-costs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#ai-chapter .ai-note{font-size:14px;border-top:1px solid #bdcbbb;padding-top:12px}
+#ai-chapter .ai-number{font:600 11px var(--mono);letter-spacing:.12em;color:var(--muted)}
+#ai-chapter .ai-art[hidden],#ai-chapter .ai-fallback[hidden]{display:none!important}
+@media(max-width:650px){#ai-chapter .ai-lesson .lesson-inner{grid-template-columns:1fr}#ai-chapter .ai-route{grid-template-columns:1fr}#ai-chapter .ai-arrow{transform:rotate(90deg)}#ai-chapter .ai-costs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><script>
+(function(){
+'use strict';
+if(!document.body.classList.contains('wizard-ready'))return;
+const test=document.getElementById('test'),split=test.querySelector(':scope > .split'),questions=document.getElementById('questions'),chapter=questions.querySelector(':scope > .panel:nth-child(4)');
+if(!split||!chapter||questions.children.length!==4)return;
+chapter.id='ai-chapter';
+split.after(chapter);
+const content={
+ i1:{file:'ai-choice.webp',alt:'Два маршрута: клиент выбирает через платформу или через внешнего ИИ-агента, который сравнивает поставщиков.',label:'01 / КОНТРОЛЬ СПРОСА',fallback:'<b>Обычный маршрут</b><div class="ai-route"><span class="ai-node">Клиент</span><span class="ai-arrow">→</span><span class="ai-node focus">Платформа выбирает</span><span class="ai-arrow">→</span><span class="ai-node">Поставщик</span></div><b>Возможный маршрут через ИИ</b><div class="ai-route"><span class="ai-node">Клиент</span><span class="ai-arrow">→</span><span class="ai-node focus">Внешний агент выбирает</span><span class="ai-arrow">→</span><span class="ai-node">Платформа / конкуренты / поставщики</span></div><div class="ai-note">Гипотеза: если агент принимает решение и завершает задачу без посещения платформы, контроль спроса может сместиться к агенту.</div>'},
+ i2:{file:'ai-cost.webp',alt:'Затраты на модель, инструменты, повторные попытки и оркестрацию образуют дополнительные затраты на задачу; их вычитают из дополнительной выручки.',label:'02 / ПРЕДЕЛЬНАЯ ЭКОНОМИКА',fallback:'<b>Из чего складываются затраты на ИИ-задачу</b><div class="ai-costs"><span class="ai-node">Модель и токены</span><span class="ai-node">Поиск и API</span><span class="ai-node">Повторные попытки</span><span class="ai-node">Оркестрация</span></div><div class="ai-route"><span class="ai-node">Дополнительная выручка</span><span class="ai-arrow">−</span><span class="ai-node">Дополнительные затраты</span><span class="ai-arrow">=</span><span class="ai-node focus">Маржинальный вклад</span></div><div class="ai-note">Считать на успешно выполненную задачу, включая неудачные попытки, и отдельно проверять альтернативную стоимость ограниченных вычислений. Не рыночные данные.</div>'},
+ i3:{file:'ai-entry.webp',alt:'Намерение клиента переходит к собственному агенту, который с согласия пользователя применяет контекст, сравнивает варианты, исполняет задачу и возвращает результат.',label:'03 / НОВАЯ ТОЧКА ВХОДА',fallback:'<b>От намерения до результата</b><div class="ai-route"><span class="ai-node">Намерение клиента</span><span class="ai-arrow">→</span><span class="ai-node focus">Собственный агент</span><span class="ai-arrow">→</span><span class="ai-node">Сравнение и исполнение с разрешением</span></div><div class="ai-note">Контекст и предпочтения — с согласия клиента. Контроль интерфейса остаётся гипотезой до проверки качества результата, повторного использования и экономики.</div>'}
+};
+Object.entries(content).forEach(([id,item])=>{
+ const old=document.getElementById('lesson-'+id);if(!old)return;
+ const article=document.createElement('article');article.id=old.id;article.className='ai-lesson';
+ const label=document.createElement('div');label.className='ai-number';label.textContent=item.label;
+ const title=document.createElement('h3');title.className='ai-lesson-title';title.textContent=old.querySelector('summary').textContent.trim();
+ const inner=old.querySelector('.lesson-inner');if(!inner)return;
+ const previous=inner.querySelector('.mini-visual');if(!previous)return;
+ const fallback=document.createElement('div');fallback.className='ai-fallback';fallback.innerHTML=item.fallback;
+ const figure=document.createElement('figure');figure.className='ai-art';figure.hidden=true;
+ const link=document.createElement('a');link.href='assets/'+item.file;link.target='_blank';link.rel='noopener';link.setAttribute('aria-label','Открыть инфографику в полном размере');
+ const img=document.createElement('img');img.alt=item.alt;img.loading='lazy';img.decoding='async';img.width=1752;img.height=897;
+ const caption=document.createElement('figcaption');caption.textContent='Редакционная инфографика · GPT Image · концептуальная схема, не рыночные данные. Нажмите для увеличения.';
+ link.append(img);figure.append(link,caption);
+ img.addEventListener('load',()=>{figure.hidden=false;fallback.hidden=true;},{once:true});
+ img.addEventListener('error',()=>{figure.remove();},{once:true});
+ previous.replaceWith(fallback,figure);
+ article.append(label,title,inner);old.replaceWith(article);
+ img.src='assets/'+item.file;
+});
+})();
+</script></body></html>
